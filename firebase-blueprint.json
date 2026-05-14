@@ -1,0 +1,100 @@
+{
+  "entities": {
+    "VitalLog": {
+      "title": "VitalLog",
+      "description": "Log of patient vitals including heart rate, BP, and temperature.",
+      "type": "object",
+      "properties": {
+        "heartRate": { "type": "number", "description": "Heart rate in bpm" },
+        "bloodPressure": { "type": "string", "description": "BP in mmHg (e.g. 120/80)" },
+        "temperature": { "type": "number", "description": "Temperature in Celsius" },
+        "oxygenSaturation": { "type": "number", "description": "SpO2 percentage" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "recordedBy": { "type": "string", "description": "User ID of the caregiver" }
+      },
+      "required": ["timestamp", "recordedBy"]
+    },
+    "CareNote": {
+      "title": "CareNote",
+      "description": "Textual notes logged by caregivers.",
+      "type": "object",
+      "properties": {
+        "content": { "type": "string", "description": "The note content" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "authorId": { "type": "string", "description": "User ID of the caregiver" },
+        "authorName": { "type": "string" }
+      },
+      "required": ["content", "timestamp", "authorId"]
+    },
+    "Task": {
+      "title": "Task",
+      "description": "A scheduled task for the patient.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "time": { "type": "string", "description": "Scheduled time (HH:mm)" },
+        "frequency": { "type": "string", "enum": ["daily", "once"] },
+        "isCompleted": { "type": "boolean" },
+        "dueDate": { "type": "string", "format": "date-time" },
+        "lastCompletedDate": { "type": "string", "description": "Last date this daily task was completed" },
+        "deductions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "supplyId": { "type": "string" },
+              "supplyName": { "type": "string" },
+              "amount": { "type": "number" }
+            }
+          }
+        }
+      },
+      "required": ["title", "time", "frequency"]
+    },
+    "WoundLog": {
+      "title": "WoundLog",
+      "description": "Photo logs and descriptions of patient wounds.",
+      "type": "object",
+      "properties": {
+        "imageUrl": { "type": "string" },
+        "description": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["imageUrl", "description", "timestamp"]
+    },
+    "Supply": {
+      "title": "Supply",
+      "description": "Inventory management for medications and supplies.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "quantity": { "type": "number" },
+        "unit": { "type": "string" },
+        "minThreshold": { "type": "number", "description": "Alert when quantity is below this" }
+      },
+      "required": ["name", "quantity", "unit"]
+    }
+  },
+  "firestore": {
+    "/vitals": {
+      "schema": "VitalLog",
+      "description": "Collection of patient vital signs."
+    },
+    "/notes": {
+      "schema": "CareNote",
+      "description": "Collection of caregiver notes."
+    },
+    "/tasks": {
+      "schema": "Task",
+      "description": "Collection of scheduled care tasks."
+    },
+    "/inventory": {
+      "schema": "Supply",
+      "description": "Collection of supplies and medication inventory."
+    },
+    "/wound_logs": {
+      "schema": "WoundLog",
+      "description": "Collection of wound progress photos and logs."
+    }
+  }
+}

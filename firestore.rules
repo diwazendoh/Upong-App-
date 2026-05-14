@@ -1,0 +1,97 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 0. Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Phase 3: Primitive Definitions
+    function isSignedIn() {
+      return true; // Authentication removed as per user request
+    }
+
+    function isOwner(userId) {
+      return true; // Authentication removed as per user request
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Phase 4: Entity Validations
+    function isValidVitalLog(data) {
+      return data.keys().hasAll(['heartRate', 'bloodPressure', 'temperature', 'oxygenSaturation', 'timestamp', 'recordedBy']) &&
+             data.heartRate is number &&
+             data.temperature is number &&
+             data.timestamp is string;
+    }
+
+    function isValidCareNote(data) {
+      return data.keys().hasAll(['content', 'timestamp', 'authorId', 'authorName']) &&
+             data.content is string &&
+             data.content.size() <= 5000;
+    }
+
+    function isValidTask(data) {
+      return data.keys().hasAll(['title', 'time', 'frequency', 'isCompleted']) &&
+             data.title is string &&
+             data.time is string &&
+             data.frequency in ['Medications', 'Food', 'Stocks', 'daily', 'once'] &&
+             data.isCompleted is bool;
+    }
+
+    function isValidWoundLog(data) {
+      return data.keys().hasAll(['imageUrl', 'timestamp']) &&
+             data.imageUrl is string &&
+             data.timestamp is string &&
+             (!data.keys().contains('description') || data.description is string);
+    }
+
+    function isValidSupply(data) {
+      return data.keys().hasAll(['name', 'quantity', 'unit', 'minThreshold', 'category']) &&
+             data.name is string &&
+             data.quantity is number &&
+             data.minThreshold is number &&
+             data.category in ['Medications', 'Food', 'Stocks'];
+    }
+
+    match /vitals/{vitalId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn();
+    }
+
+    match /notes/{noteId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidCareNote(incoming());
+      allow update: if isSignedIn() && isOwner(existing().authorId) && isValidCareNote(incoming());
+      allow delete: if isSignedIn() && isOwner(existing().authorId);
+    }
+
+    match /tasks/{taskId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidTask(incoming());
+      allow update: if isSignedIn(); // Any caregiver can complete a task
+      allow delete: if isSignedIn();
+    }
+
+    match /inventory/{supplyId} {
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn();
+    }
+
+    match /wound_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && isValidWoundLog(incoming());
+      allow update, delete: if isSignedIn();
+    }
+  }
+}
